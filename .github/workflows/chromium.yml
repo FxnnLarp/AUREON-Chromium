@@ -30,6 +30,25 @@ jobs:
           if ($drive.Free -lt 100GB) {
             throw 'Full Chromium compilation needs at least 100 GiB free disk. This hosted runner has insufficient capacity.'
           }
+      - name: Install Chromium Windows SDK prerequisites
+        shell: pwsh
+        run: |
+          $sdkRoot = "${env:ProgramFiles(x86)}\Windows Kits\10"
+          $header = Join-Path $sdkRoot 'Include\10.0.28000.0\um\Windows.h'
+          $debugger = Join-Path $sdkRoot 'Debuggers\x64\dbghelp.dll'
+          if (!(Test-Path $header) -or !(Test-Path $debugger)) {
+            $installer = Join-Path $env:RUNNER_TEMP 'winsdksetup.exe'
+            Invoke-WebRequest 'https://go.microsoft.com/fwlink/?linkid=2370315' -OutFile $installer
+            $signature = Get-AuthenticodeSignature $installer
+            if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'Microsoft Corporation') {
+              throw "Windows SDK installer signature is not valid."
+            }
+            $process = Start-Process -FilePath $installer -ArgumentList '/quiet /norestart /ceip off /features OptionId.UWPManaged OptionId.UWPCPP OptionId.DesktopCPPx86 OptionId.DesktopCPPx64 OptionId.DesktopCPParm64 OptionId.WindowsDesktopDebuggers' -Wait -PassThru -WindowStyle Hidden
+            if ($process.ExitCode -notin @(0, 3010)) { throw "SDK installer exit code: $($process.ExitCode)" }
+          }
+          if (!(Test-Path $header) -or !(Test-Path $debugger)) {
+            throw 'Required Windows SDK headers or debugging tools are missing.'
+          }
       - name: Build Chromium
         shell: cmd
         run: call build\build-windows.cmd "%RUNNER_TEMP%\chromium"
