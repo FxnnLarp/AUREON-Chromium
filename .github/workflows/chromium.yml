@@ -12,8 +12,8 @@ jobs:
   migration:
     runs-on: windows-2025
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: '22'
       - run: node --test migration/migrate.test.cjs
@@ -21,7 +21,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 360
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Check Windows build capacity
         shell: pwsh
         run: |
@@ -34,7 +34,7 @@ jobs:
         shell: cmd
         run: call build\build-windows.cmd "%RUNNER_TEMP%\chromium"
       - name: Upload Windows installer
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: aureon-chromium-experimental-x64
           path: ${{ runner.temp }}/chromium/src/out/Aureon/mini_installer.exe
