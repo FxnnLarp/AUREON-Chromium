@@ -20,6 +20,7 @@ echo symbol_level = 0
 echo blink_symbol_level = 0
 echo v8_symbol_level = 0
 echo is_official_build = true
+echo chrome_pgo_phase = 0
 echo is_chrome_branded = false
 echo target_cpu = "x64"
 ) > out\Aureon\args.gn
