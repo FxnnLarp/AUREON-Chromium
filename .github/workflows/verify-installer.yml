@@ -1,0 +1,70 @@
+name: Verify AUREON Windows installer
+on:
+  workflow_run:
+    workflows: ['AUREON Chromium Windows']
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: Successful Chromium build run ID
+        required: true
+        type: string
+permissions:
+  actions: read
+  contents: read
+jobs:
+  verify:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - name: Download compiled installer
+        uses: actions/download-artifact@v7
+        with:
+          name: aureon-chromium-experimental-x64
+          path: installer
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id || inputs.build_run_id }}
+      - name: Install and verify browser
+        shell: pwsh
+        run: |
+          $installer = Join-Path $PWD 'installer\mini_installer.exe'
+          if (!(Test-Path -LiteralPath $installer)) { throw 'Installer is missing.' }
+          Get-FileHash -LiteralPath $installer -Algorithm SHA256 | Format-List
+          $setup = Start-Process -FilePath $installer -ArgumentList '--do-not-launch-chrome --verbose-logging' -Wait -PassThru -WindowStyle Hidden
+          if ($setup.ExitCode -ne 0) { throw "Installer exit code: $($setup.ExitCode)" }
+          $browser = Join-Path $env:LOCALAPPDATA 'Chromium\Application\chrome.exe'
+          if (!(Test-Path -LiteralPath $browser)) { throw 'Installed Chromium executable is missing.' }
+          $version = (Get-Item -LiteralPath $browser).VersionInfo
+          Write-Host "Installed product: $($version.ProductName) $($version.ProductVersion)"
+          if ($version.ProductName -notmatch 'AUREON') { throw 'Installed executable does not have AUREON branding.' }
+          $profile = Join-Path $env:RUNNER_TEMP 'aureon-smoke-profile'
+          $process = Start-Process -FilePath $browser -ArgumentList "--headless --disable-gpu --no-first-run --no-default-browser-check --remote-debugging-port=0 --user-data-dir=""$profile"" data:text/html,<title>AUREON-smoke</title>" -PassThru -WindowStyle Hidden
+          try {
+            $portFile = Join-Path $profile 'DevToolsActivePort'
+            $deadline = (Get-Date).AddSeconds(90)
+            while (!(Test-Path -LiteralPath $portFile) -and (Get-Date) -lt $deadline) {
+              Start-Sleep -Seconds 1
+            }
+            if (!(Test-Path -LiteralPath $portFile)) { throw 'Browser did not start its debugging endpoint.' }
+            $port = Get-Content -LiteralPath $portFile -TotalCount 1
+            $endpoint = "http://127.0.0.1:$port"
+            $info = Invoke-RestMethod "$endpoint/json/version"
+            Write-Host "Browser started: $($info.Browser)"
+            do {
+              $pages = Invoke-RestMethod "$endpoint/json/list"
+              $loaded = $pages | Where-Object { $_.type -eq 'page' -and $_.title -eq 'AUREON-smoke' }
+              if (!$loaded) { Start-Sleep -Seconds 1 }
+            } until ($loaded -or (Get-Date) -ge $deadline)
+            if (!$loaded) { throw 'Smoke-test page did not finish loading.' }
+          } finally {
+            if (!$process.HasExited) { Stop-Process -Id $process.Id -Force }
+          }
+          Copy-Item -LiteralPath $installer -Destination 'AUREON-Setup-x64.exe'
+      - name: Publish verified installer
+        uses: actions/upload-artifact@v6
+        with:
+          name: AUREON-Setup-x64-verified
+          path: AUREON-Setup-x64.exe
+          if-no-files-found: error
