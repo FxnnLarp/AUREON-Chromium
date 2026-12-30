@@ -23,8 +23,13 @@ echo is_official_build = true
 echo chrome_pgo_phase = 0
 if defined AUREON_USE_SCCACHE echo cc_wrapper = "sccache"
 if defined AUREON_USE_SCCACHE echo use_thin_lto = false
+if defined AUREON_USE_SCCACHE echo use_clang_modules = false
 echo is_chrome_branded = false
 echo target_cpu = "x64"
 ) > out\Aureon\args.gn
 call gn gen out\Aureon || exit /b 1
+if defined AUREON_USE_SCCACHE (
+  call autoninja -C out\Aureon obj/base/base/user_action.obj || exit /b 1
+  powershell -NoProfile -File "%~dp0cache-check.ps1" || exit /b 1
+)
 call autoninja -C out\Aureon chrome mini_installer || exit /b 1
