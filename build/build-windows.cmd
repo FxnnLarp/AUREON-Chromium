@@ -21,6 +21,8 @@ echo blink_symbol_level = 0
 echo v8_symbol_level = 0
 echo is_official_build = true
 echo chrome_pgo_phase = 0
+if defined AUREON_USE_SCCACHE echo cc_wrapper = "sccache"
+if defined AUREON_USE_SCCACHE echo use_thin_lto = false
 echo is_chrome_branded = false
 echo target_cpu = "x64"
 ) > out\Aureon\args.gn
