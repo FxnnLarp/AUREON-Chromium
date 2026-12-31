@@ -68,7 +68,7 @@ jobs:
       - name: Build Chromium
         id: build
         shell: cmd
-        timeout-minutes: 285
+        timeout-minutes: 330
         continue-on-error: true
         env:
           AUREON_USE_SCCACHE: '1'
