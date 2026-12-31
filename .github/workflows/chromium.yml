@@ -54,16 +54,17 @@ jobs:
         run: |
           "SCCACHE_DIR=$env:RUNNER_TEMP/aureon-sccache" >> $env:GITHUB_ENV
           "SCCACHE_CACHE_SIZE=8G" >> $env:GITHUB_ENV
-      - name: Install compiler cache
-        uses: mozilla-actions/sccache-action@v0.0.11
-        with:
-          version: v0.20.1
       - name: Restore compiler cache
+        id: restore
         uses: actions/cache/restore@v5
         with:
           path: ${{ runner.temp }}/aureon-sccache
           key: aureon-win-sccache-${{ hashFiles('build/chromium-version.txt', 'build/build-windows.cmd') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: aureon-win-sccache-${{ hashFiles('build/chromium-version.txt', 'build/build-windows.cmd') }}-
+      - name: Install compiler cache
+        uses: mozilla-actions/sccache-action@v0.0.11
+        with:
+          version: v0.20.1
       - name: Build Chromium
         id: build
         shell: cmd
@@ -76,14 +77,16 @@ jobs:
         if: always() && steps.build.outcome != 'skipped'
         shell: pwsh
         continue-on-error: true
-        run: sccache --show-stats
+        run: |
+          sccache --show-stats
+          sccache --stop-server
       - name: Save compiler cache
-        if: always() && steps.build.outcome != 'skipped'
+        if: always() && steps.build.outcome != 'skipped' && steps.restore.outputs.cache-hit != 'true'
         uses: actions/cache/save@v5
         continue-on-error: true
         with:
           path: ${{ runner.temp }}/aureon-sccache
-          key: aureon-win-sccache-${{ hashFiles('build/chromium-version.txt', 'build/build-windows.cmd') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ${{ steps.restore.outputs.cache-primary-key }}
       - name: Check build result
         if: steps.build.outcome != 'success'
         shell: pwsh
