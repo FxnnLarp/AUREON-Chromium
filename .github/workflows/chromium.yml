@@ -72,7 +72,7 @@ jobs:
         continue-on-error: true
         env:
           AUREON_USE_SCCACHE: '1'
-        run: call build\build-windows.cmd "%RUNNER_TEMP%\chromium"
+        run: call build\build-windows.cmd "%RUNNER_TEMP%\chromium" > "%RUNNER_TEMP%\chromium-build.log" 2>&1
       - name: Report compiler cache statistics
         if: always() && steps.build.outcome != 'skipped'
         shell: pwsh
@@ -80,6 +80,17 @@ jobs:
         run: |
           sccache --show-stats
           sccache --stop-server
+      - name: Show build progress and diagnostics
+        if: always() && steps.build.outcome != 'skipped'
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP 'chromium-build.log'
+          if (Test-Path $log) {
+            Select-String -Path $log -Pattern 'FAILED:|fatal error|error:|Compiler cache test' |
+              Select-Object -First 20 | ForEach-Object { Write-Host "Diagnostic $($_.Line)" }
+            Get-Content $log -Tail 80 | ForEach-Object { Write-Host "Build $_" }
+          }
       - name: Save compiler cache
         if: always() && steps.build.outcome != 'skipped' && steps.restore.outputs.cache-hit != 'true'
         uses: actions/cache/save@v5
