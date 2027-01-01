@@ -5,9 +5,14 @@ Experimental native Windows Chromium build. The pinned Chromium version is in
 a Windows build host with the Visual Studio and SDK prerequisites documented
 by Chromium and at least 100 GiB free disk.
 
-The initial build applies AUREON product branding. The black/gold UI,
-ad blocking, Brave Search selection, Intelligence Mode integration, gallery,
-profile import into Chromium, and updater still require native integration.
+The build patches Chromium's default WebUI new tab page and native toolbar
+and tab colors. The page offers Brave Search, Google and DuckDuckGo, and a
+local image viewer. Search choice is local to the page and does not change
+the address bar search provider. The viewer reads selected images in memory.
+No extension is required. Custom themes and accessibility settings can override colors.
+
+Ad blocking, Intelligence Mode integration, persistent gallery management,
+profile import into Chromium and the updater still require native integration.
 Website Google sign-in requires validation on the compiled browser.
 
 The GitHub workflow tests the separate encrypted migration utility and attempts

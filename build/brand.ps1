@@ -14,3 +14,6 @@ foreach ($key in $names.Keys) {
   $content = [regex]::Replace($content, $pattern, "$key=$($names[$key])")
 }
 [IO.File]::WriteAllText($file, $content, [Text.UTF8Encoding]::new($false))
+
+& python3 (Join-Path $PSScriptRoot 'aureon/apply_ui.py') $Source
+if ($LASTEXITCODE -ne 0) { throw 'AUREON native UI integration failed.' }

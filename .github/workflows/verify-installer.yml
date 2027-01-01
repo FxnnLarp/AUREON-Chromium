@@ -58,6 +58,14 @@ jobs:
               if (!$loaded) { Start-Sleep -Seconds 1 }
             } until ($loaded -or (Get-Date) -ge $deadline)
             if (!$loaded) { throw 'Smoke-test page did not finish loading.' }
+            Invoke-RestMethod -Method Put "$endpoint/json/new?chrome%3A%2F%2Fnew-tab-page%2F" | Out-Null
+            $deadline = (Get-Date).AddSeconds(30)
+            do {
+              $pages = Invoke-RestMethod "$endpoint/json/list"
+              $tab = $pages | Where-Object { $_.type -eq 'page' -and $_.title -eq 'AUREON · Neuer Tab' }
+              if (!$tab) { Start-Sleep -Seconds 1 }
+            } until ($tab -or (Get-Date) -ge $deadline)
+            if (!$tab) { throw 'AUREON new tab page did not load.' }
           } finally {
             if (!$process.HasExited) { Stop-Process -Id $process.Id -Force }
           }
