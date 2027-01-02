@@ -18,8 +18,9 @@ def insert(path, anchor, addition):
     path.write_text(source.replace(anchor, addition + anchor), encoding='utf-8')
 
 
-insert(ntp / 'BUILD.gn', '  ts_files = all_ts_files', '  # AUREON new tab module\n')
-insert(ntp / 'BUILD.gn', '  css_files = all_css_files', '  ts_files += [ "aureon.ts" ]\n')
+# Both Chromium new-tab targets compile the same entry point.
+insert(ntp / 'new_tab_page.gni', '                 "new_tab_page.ts",',
+       '                 "aureon.ts",\n')
 insert(ntp / 'new_tab_page.ts', '/**', "import './aureon.js';\n")
 for name in ['new_tab_page.html', 'aureon.ts']:
     shutil.copyfile(assets / name, ntp / name)
