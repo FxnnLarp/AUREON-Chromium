@@ -68,7 +68,8 @@ jobs:
       - name: Build Chromium
         id: build
         shell: cmd
-        timeout-minutes: 330
+        # Reserve 12 minutes of the 360-minute job for setup and uploads.
+        timeout-minutes: 348
         continue-on-error: true
         env:
           AUREON_USE_SCCACHE: '1'
